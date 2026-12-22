@@ -1,0 +1,1355 @@
+
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>影斬 KAGEGIRI · 拍子三段</title>
+<meta name="claude:search" content="A pure black-and-white silhouette rhythm trainer. A ninja slices lemons that slide into a fixed judgement ring on the beat: stage one every beat, stage two only beats two and four with bombs on one and three, stage three hides the lane behind drifting ink clouds. Live timing feedback in milliseconds, three hearts, per-stage scores and CSV export; built-in synthesized practice beat or load your own audio with BPM, tap tempo and offset.">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-select:none;user-select:none}
+body{font-family:"Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun","Hiragino Mincho ProN","Yu Mincho",serif;color:#000}
+canvas#c{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair;outline:none}
+*:focus{outline:none}
+*:focus-visible{outline:3px dashed #000;outline-offset:3px}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:5;padding:12px;box-sizing:border-box}
+.ov.on{display:flex}
+.panel{background:#fff;color:#000;border:4px solid #000;box-shadow:0 0 0 4px #fff;padding:18px 28px;max-width:min(860px,94vw);max-height:92vh;overflow:auto;box-sizing:border-box}
+.panel h1{font-size:44px;margin:4px 0 6px;letter-spacing:4px;font-weight:900}
+.panel h2{font-size:32px;margin:2px 0 8px;font-weight:900;letter-spacing:3px}
+.kicker{font-size:15px;letter-spacing:6px;text-transform:uppercase}
+.panel p{margin:8px 0;font-size:17px;line-height:1.6}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.btn{background:#fff;color:#000;border:3px solid #000;font:inherit;font-size:19px;font-weight:700;padding:9px 20px;cursor:pointer;border-radius:0}
+.btn:hover{background:#000;color:#fff}
+.btn.pri{background:#000;color:#fff}
+.btn.pri:hover{background:#fff;color:#000}
+.btn.sm{font-size:15px;padding:5px 12px;border-width:2px}
+.btn:disabled{border-style:dashed;cursor:default}
+.btn:disabled:hover{background:#fff;color:#000}
+ol.st{margin:10px 0;padding-left:0;list-style:none;font-size:16px;line-height:1.7}
+ol.st li{border-left:6px solid #000;padding-left:10px;margin:6px 0}
+#legend{display:block;width:600px;max-width:100%;height:120px;margin:8px 0;border:2px solid #000}
+table.res{border-collapse:collapse;margin:10px 0;font-size:16px;width:100%}
+table.res th,table.res td{border:2px solid #000;padding:3px 10px;text-align:center}
+table.res th{background:#000;color:#fff;font-weight:700}
+table.res td:first-child{text-align:left;font-weight:700}
+table.res tr.score td{font-size:21px;font-weight:900}
+.adv{border:3px solid #000;padding:8px 14px;margin:10px 0}
+.adv b{display:inline-block;background:#000;color:#fff;padding:0 8px;margin-right:8px}
+.field{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;font-size:17px}
+.field label{min-width:96px;font-weight:700}
+.field input[type=number]{width:90px;font:inherit;font-size:18px;border:2px solid #000;padding:4px 6px;background:#fff;color:#000;border-radius:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:260px;height:4px;background:#000;margin:10px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:26px;background:#000;border:3px solid #fff;outline:2px solid #000;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:22px;background:#000;border:3px solid #fff;border-radius:0}
+.hint{font-size:14px;line-height:1.5}
+.beatbox{display:inline-flex;gap:6px}
+.beatbox span{width:34px;height:34px;border:3px solid #000;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:18px}
+.beatbox span.on{background:#000;color:#fff}
+#tapPad{width:150px;height:56px}
+textarea#csvText{width:100%;height:160px;font:13px/1.4 monospace;border:2px solid #000;background:#fff;color:#000;display:none}
+#bPause{position:fixed;top:12px;right:12px;z-index:4;display:none;font-size:16px;padding:6px 12px}
+.sep{border:0;border-top:3px solid #000;margin:14px 0}
+.topline,.langs{display:flex;align-items:center}.topline{justify-content:space-between;gap:10px;flex-wrap:wrap}
+.langs{border:2px solid}.langs button{background:#fff;color:#000;border:none;font:700 15px serif;cursor:pointer;padding:7px 13px}
+.langs button[aria-pressed=true]{background:#000;color:#fff}
+#legend{height:auto}html:lang(en) h1{font-size:clamp(24px,4vw,40px);letter-spacing:1px}
+#brief{background:#000;color:white;flex-direction:column;text-align:center;gap:26px}
+#brief small{letter-spacing:.18em;font:700 clamp(15px,2vw,24px) serif;letter-spacing:.15em}
+#brief strong{font-size:clamp(25px,4vw,60px);max-width:90vw;line-height:1.45;text-wrap:balance}
+@media(max-width:600px){.panel{padding:12px}.panel h1{font-size:28px}.panel p,ol.st{font-size:14px}.btn{font-size:16px;padding:7px 12px}}
+
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas><div class="ov" id="brief" role="status"><small id="stageName"></small><strong id="task"></strong></div>
+<button class="btn" id="bPause" title="暂停（P / Esc）">❚❚ 暂停</button>
+
+<div class="ov" id="ovTitle"><div class="panel">
+<div class="topline"><div class="kicker">Rhythm Ninja · 影斬</div><div class="langs"><button id="zh" lang="zh-CN">中文</button><button id="en" lang="en">English</button></div></div>
+  <h1>影斬 · 拍子三段</h1>
+  <p>忍者守在判定圈前。物体从右向左飞来，<b>到达圆圈中心的那一刻正好是一拍</b>。只用一个键：空格、鼠标左键或触摸屏幕。</p>
+  <canvas id="legend" width="600" height="120"></canvas>
+  <ol class="st">
+    <li><b>第一阶段 · 全拍</b>　每一拍都斩（黄、红柠檬都要斩），8 小节</li>
+    <li><b>第二阶段 · 反拍</b>　一、三拍换成炸弹，只斩二、四拍，8 小节</li>
+    <li><b>第三阶段 · 听拍</b>　拍号提示消失，烟云遮住来路，靠耳朵斩，8 小节</li>
+  </ol>
+  <p class="hint">3 颗心跨阶段继承，误斩 3 颗炸弹即败北，从头再来。漏拍和空振不扣心，但会拉低得分。P 或 Esc 暂停。</p>
+  <p>音乐：<b id="tMus">内置练习曲</b> · <b id="tBpm">96</b> BPM</p>
+  <div class="row"><button class="btn pri" id="bStart">开始修行</button><button class="btn" id="bMusic">音乐设置</button></div>
+</div></div>
+
+<div class="ov" id="ovPause"><div class="panel">
+  <h2>暂停</h2>
+  <p>音乐、物体和判定都已冻结。</p>
+  <div class="row"><button class="btn pri" id="bResume">继续</button><button class="btn" id="bRestartP">重新开始</button><button class="btn" id="bHomeP">返回首页</button></div>
+</div></div>
+
+<div class="ov" id="ovEnd"><div class="panel">
+  <div class="kicker" id="eKick">Result</div>
+  <h2 id="eTitle">修行完成</h2>
+  <p id="eSub"></p>
+  <table class="res" id="eTable"></table>
+  <div id="eAdv"></div>
+  <div class="row"><button class="btn pri" id="bRestartE">重新开始</button><button class="btn" id="bHomeE">返回首页</button><button class="btn" id="bCsv">导出 CSV</button><button class="btn sm" id="bCsvText">复制 CSV</button></div>
+  <p class="hint" id="csvMsg"></p>
+  <textarea id="csvText" readonly></textarea>
+</div></div>
+
+<div class="ov" id="ovMusic"><div class="panel">
+  <h2>音乐设置</h2>
+  <div class="field"><label>曲目</label><b id="mName">内置练习曲</b>
+    <button class="btn sm" id="bLoad">载入本地音频…</button><button class="btn sm" id="bBuiltin">改回内置练习曲</button></div>
+  <p class="hint" id="mNote">内置练习曲由浏览器现场合成：底鼓在一、三拍，军鼓在二、四拍。本游戏不内置任何歌曲音频，想用 Bad Apple 请载入你自己的音频文件，并点「138」预设。</p>
+  <hr class="sep">
+  <div class="field"><label>BPM</label><input type="number" id="mBpm" min="40" max="240" step="0.1" value="96">
+    <button class="btn sm" data-bpm="96">96</button><button class="btn sm" data-bpm="138">138</button></div>
+  <div class="field"><label>点击测速</label><button class="btn" id="tapPad">点我 · 跟拍</button><span id="tapOut">连续点 4 下以上</span><button class="btn sm" id="tapUse" disabled>采用</button></div>
+  <hr class="sep">
+  <div class="field"><label id="mOffLbl">首拍偏移</label><input type="number" id="mOff" step="1" value="0"><span>ms</span>
+    <button class="btn sm" data-off="-10">−10</button><button class="btn sm" data-off="10">+10</button></div>
+  <input type="range" id="mOffR" min="-300" max="300" step="1" value="0">
+  <p class="hint" id="mOffHint"></p>
+  <div class="field"><button class="btn" id="bPrev">▶ 试听（叠加节拍器）</button><div class="beatbox" id="prevBeats"><span>1</span><span>2</span><span>3</span><span>4</span></div></div>
+  <div class="row"><button class="btn pri" id="bMusicBack">完成，返回首页</button></div>
+</div></div>
+
+<input type="file" id="file" accept="audio/*" style="display:none">
+<script>
+'use strict';
+/* =========================================================
+   影斬 KAGEGIRI · 拍子三段（Rhythm Ninja 规格实现）
+   只用 #000 / #FFF。实心剪影，阶段之间黑白反相。
+   唯一时间基准：AudioContext 音频时钟。
+   ========================================================= */
+
+// ---------- 常量 ----------
+const W = 1280, H = 720, GROUND = 560, LANE_Y = 440, JUDGE_X = 360, SPACING = 240;
+const WIN_P = 65, WIN_H = 160, FEED_MS = 600;        // 毫秒
+const BEATS_STAGE = 32, TOTAL = 96, COUNTIN = 4, LIVES = 3;
+const WIPE = 0.42;
+const FONT_CJK = '"Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun","Hiragino Mincho ProN","Yu Mincho","Noto Sans CJK SC","WenQuanYi Zen Hei",serif';
+const STAGES = [
+  { name: '第一阶段 · 全拍', en: 'Basic Synchronization', tip: '每一拍都斩', inv: false, short: '一 · 全拍' },
+  { name: '第二阶段 · 反拍', en: 'Backbeat Recognition', tip: '只斩二、四拍 · 一、三拍是炸弹', inv: true, short: '二 · 反拍' },
+  { name: '第三阶段 · 听拍', en: 'Auditory Reliance', tip: '拍号消失 · 烟云遮挡 · 用耳朵斩', inv: false, short: '三 · 听拍' },
+];
+const OBJ_NAME = { Y: 'yellow_lemon', R: 'red_lemon', B: 'bomb' };
+const Q = new URLSearchParams(location.search);
+const BOT = Q.has('bot') ? (Q.get('bot') || 'good') : null;
+const JUMP = clamp(parseInt(Q.get('stage') || '1', 10) - 1 || 0, 0, 2);
+
+// ---------- 工具 ----------
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeIn = t => t * t * t;
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const $ = id => document.getElementById(id);
+
+// ---------- 画布 ----------
+const cv = $('c');
+let ctx = cv.getContext('2d');
+let DPR = 1, SC = 1, OX = 0, OY = 0, VIEW_L = 0, VIEW_R = W;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const w = innerWidth, h = innerHeight;
+  cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+  SC = Math.min(w / W, h / H);
+  OX = (w - W * SC) / 2; OY = (h - H * SC) / 2;
+  VIEW_L = -OX / SC; VIEW_R = W + OX / SC;
+  brushCache.clear();
+}
+addEventListener('resize', resize);
+
+// ---------- 调色（仅黑白） ----------
+const BLACK = '#000', WHITE = '#fff';
+const P = { fg: BLACK, bg: WHITE };
+function setPal(inv) { P.fg = inv ? WHITE : BLACK; P.bg = inv ? BLACK : WHITE; }
+
+// ---------- 设置 ----------
+const SAVE_KEY = 'kagegiri_rhythm_v1';
+const cfg = { bpm: 96, offBuiltin: 0, offFile: 0 };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
+if (Q.has('bpm')) cfg.bpm = clamp(+Q.get('bpm') || 96, 40, 240);
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(cfg)); } catch (e) {} }
+let english=false;
+const tr=(zh,en)=>english?en:zh;
+const dictionary={"❚❚ 暂停":"❚❚ Pause","Rhythm Ninja · 影斬":"Rhythm Ninja","影斬 · 拍子三段":"KAGEGIRI · Three Stages","忍者守在判定圈前。物体从右向左飞来，":"Watch the ring. ","到达圆圈中心的那一刻正好是一拍":"Slice as the lemon reaches its center.","。只用一个键：空格、鼠标左键或触摸屏幕。":" Press Space, click or tap.","第一阶段 · 全拍":"1 · Every Beat","　每一拍都斩（黄、红柠檬都要斩），8 小节":"　Slice both kinds of lemons on every beat for 8 bars.","第二阶段 · 反拍":"2 · Backbeat","　一、三拍换成炸弹，只斩二、四拍，8 小节":"　Skip bombs on 1 and 3. Slice on 2 and 4 for 8 bars.","第三阶段 · 听拍":"3 · By Ear","　拍号提示消失，烟云遮住来路，靠耳朵斩，8 小节":"　With smoke and no beat numbers, keep slicing on 2 and 4 for 8 bars.","3 颗心跨阶段继承，误斩 3 颗炸弹即败北，从头再来。漏拍和空振不扣心，但会拉低得分。P 或 Esc 暂停。":"You have 3 hearts for the whole run. Each bomb costs one. Misses and extra swings only lower your score. Press P or Esc to pause.","音乐：":"Track · ","内置练习曲":"Practice Loop","开始修行":"Start","音乐设置":"Music Settings","暂停":"Paused","音乐、物体和判定都已冻结。":"Music, movement and scoring are paused.","继续":"Resume","重新开始":"Restart","返回首页":"Main Menu","修行完成":"Results","导出 CSV":"Export CSV","复制 CSV":"Copy CSV","曲目":"Track","载入本地音频…":"Load Audio…","改回内置练习曲":"Use Practice Loop","内置练习曲由浏览器现场合成：底鼓在一、三拍，军鼓在二、四拍。本游戏不内置任何歌曲音频，想用 Bad Apple 请载入你自己的音频文件，并点「138」预设。":"The built-in loop plays a kick on 1 and 3 and a snare on 2 and 4. To play Bad Apple, load your own recording and select 138 BPM.","点击测速":"Tap tempo","点我 · 跟拍":"Tap to beat","连续点 4 下以上":"Tap at least 4 times","采用":"Apply","首拍偏移":"First beat","▶ 试听（叠加节拍器）":"▶ Preview with click","完成，返回首页":"Back to Menu"};
+const originalStages=STAGES.map(s=>({...s}));
+const translations=[];
+const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while(walker.nextNode()){
+ const node=walker.currentNode;
+ if(Object.hasOwn(dictionary,node.data)) translations.push([node,node.data,dictionary[node.data]]);
+}
+function language(useEnglish){
+ english=useEnglish;cfg.lang=english?'en':'zh';persist();
+ document.documentElement.lang=tr('zh-CN','en');
+ document.title=tr('影斬 KAGEGIRI · 拍子三段','KAGEGIRI · Three Stages');
+ for(const [node,zh,en] of translations)node.data=tr(zh,en);
+ $('zh').setAttribute('aria-pressed',!english);$('en').setAttribute('aria-pressed',english);
+ $('bPause').title=tr('暂停（P / Esc）','Pause (P / Esc)');
+ STAGES.forEach((s,i)=>{
+  s.name=tr(originalStages[i].name,['1 · Every Beat','2 · Backbeat','3 · By Ear'][i]);
+  s.short=tr(originalStages[i].short,s.name);
+ });
+ if(music.kind==='builtin')music.name=tr('内置练习曲','Practice Loop');
+ $('tapOut').textContent=tr('连续点 4 下以上','Tap at least 4 times');
+ tap.times=[];tap.bpm=0;$('tapUse').disabled=true;
+ $('bPrev').textContent=tr('▶ 试听（叠加节拍器）','▶ Preview with click');refreshTitle();refreshMusicUI();drawLegend();
+}
+
+
+// ---------- 毛笔字 ----------
+const brushCache = new Map();
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function brushImg(text, size, color, dry = true) {
+  const key = text + '|' + size + '|' + color + '|' + dry;
+  let b = brushCache.get(key);
+  if (b) return b;
+  if (brushCache.size > 400) brushCache.clear();
+  const k = DPR * SC;
+  const m = document.createElement('canvas').getContext('2d');
+  const font = `900 ${size}px ${FONT_CJK}`;
+  m.font = font;
+  const tw = m.measureText(text).width;
+  const pad = size * 0.35;
+  const w = tw + pad * 2, h = size * 1.5 + pad;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(w * k)); c.height = Math.max(1, Math.ceil(h * k));
+  const x = c.getContext('2d');
+  x.scale(k, k);
+  x.font = font; x.textBaseline = 'middle'; x.textAlign = 'center';
+  x.fillStyle = color; x.strokeStyle = color;
+  const r = rng(hashStr(key));
+  const j = size / 70;
+  for (let i = 0; i < 4; i++) x.fillText(text, w / 2 + (r() - .5) * 3 * j, h / 2 + (r() - .5) * 3 * j);
+  x.lineWidth = size * 0.025; x.lineJoin = 'round'; x.strokeText(text, w / 2, h / 2);
+  if (dry) {
+    x.globalCompositeOperation = 'destination-out';
+    const n = Math.round(5 + size / 14);
+    for (let i = 0; i < n; i++) {
+      const yy = h / 2 + (r() - .5) * size * 0.9, xx = w / 2 + (r() - .5) * tw;
+      const len = size * (0.3 + r() * 0.8);
+      x.lineWidth = Math.max(1, size * (0.008 + r() * 0.015));
+      x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx + len, yy + (r() - .5) * size * 0.08); x.stroke();
+    }
+    x.globalCompositeOperation = 'source-over';
+  }
+  b = { c, w, h };
+  brushCache.set(key, b);
+  return b;
+}
+function brush(text, x, y, size, color = P.fg, scale = 1, dry = true) {
+  const b = brushImg(text, size, color, dry);
+  const w = b.w * scale, h = b.h * scale;
+  ctx.drawImage(b.c, x - w / 2, y - h / 2, w, h);
+}
+function label(text, x, y, size, color = P.fg, align = 'center', weight = 700) {
+  ctx.font = `${weight} ${size}px ${FONT_CJK}`;
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+// =========================================================
+//  音频：唯一时钟 + 实时合成
+// =========================================================
+let AC = null, noiseBuf = null, sfxOut = null, musOut = null;
+function ensureAC() {
+  if (AC) { if (AC.state === 'suspended' && state !== 'pause') AC.resume(); return; }
+  AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  sfxOut = AC.createGain(); sfxOut.gain.value = 0.7; sfxOut.connect(AC.destination);
+  const b = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = b.getChannelData(0), r = rng(99);
+  for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
+  noiseBuf = b;
+}
+function env(g, t, a, peak, dec) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
+}
+function nz(out, t, type, f0, f1, q, peak, dec, a = 0.003) {
+  const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + a + dec);
+  const g = AC.createGain(); env(g, t, a, peak, dec);
+  s.connect(f); f.connect(g); g.connect(out);
+  s.start(t, Math.random() * 0.5); s.stop(t + a + dec + 0.05);
+}
+function tone(out, t, type, f0, f1, peak, dec, a = 0.002) {
+  const o = AC.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + a + dec);
+  const g = AC.createGain(); env(g, t, a, peak, dec);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + a + dec + 0.05);
+}
+const sfx = {
+  slash() { if (!AC) return; const t = AC.currentTime; nz(sfxOut, t, 'bandpass', 4200, 900, 1.5, 0.35, 0.1, 0.004); },
+  cut(perfect) {
+    if (!AC) return; const t = AC.currentTime;
+    tone(sfxOut, t + 0.005, 'sine', 240, 60, 0.6, 0.12);
+    nz(sfxOut, t + 0.004, 'highpass', 3000, 2000, 0.7, 0.35, 0.035);
+    if (perfect) tone(sfxOut, t + 0.01, 'triangle', 1760, 1700, 0.07, 0.25);
+  },
+  extra() { if (!AC) return; const t = AC.currentTime; nz(sfxOut, t, 'bandpass', 2500, 700, 1.2, 0.22, 0.12, 0.01); },
+  miss() { if (!AC) return; const t = AC.currentTime; tone(sfxOut, t, 'sine', 160, 80, 0.35, 0.12); },
+  boom() {
+    if (!AC) return; const t = AC.currentTime;
+    tone(sfxOut, t, 'sine', 90, 28, 1.0, 0.7);
+    nz(sfxOut, t, 'lowpass', 1800, 120, 0.8, 0.9, 0.6, 0.002);
+  },
+  tap() { if (!AC) return; const t = AC.currentTime; tone(sfxOut, t, 'square', 1400, 1400, 0.06, 0.03); },
+};
+
+// ---------- 内置练习曲（Web Audio 现场合成，不含任何外部音频） ----------
+const CHORDS = [
+  { r: 110.00, c: [440.00, 523.25, 659.25] },   // Am
+  { r: 87.31, c: [349.23, 440.00, 523.25] },    // F
+  { r: 130.81, c: [392.00, 523.25, 659.25] },   // C
+  { r: 98.00, c: [392.00, 493.88, 587.33] },    // G
+];
+function kick(t, v = 1) { tone(musOut, t, 'sine', 150, 42, 0.9 * v, 0.3); nz(musOut, t, 'highpass', 3000, 3000, 0.7, 0.1 * v, 0.01); }
+function snare(t, v = 1) { nz(musOut, t, 'bandpass', 2200, 1400, 0.9, 0.6 * v, 0.17); tone(musOut, t, 'triangle', 200, 160, 0.3 * v, 0.09); }
+function hat(t, v) { nz(musOut, t, 'highpass', 8000, 9000, 0.8, 0.15 * v, 0.035); }
+function crash(t) { nz(musOut, t, 'highpass', 5000, 3500, 0.5, 0.2, 1.3, 0.005); }
+function sticks(t, acc) { tone(musOut, t, 'square', acc ? 2400 : 1800, acc ? 2400 : 1800, 0.12, 0.03); nz(musOut, t, 'bandpass', 3500, 3000, 2, 0.35, 0.03); }
+function click(t, acc) { tone(musOut, t, 'square', acc ? 2200 : 1500, acc ? 2200 : 1500, 0.16, 0.03); }
+function bassNote(t, f, dur, v = 1) {
+  const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+  const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 3;
+  fl.frequency.setValueAtTime(900, t); fl.frequency.exponentialRampToValueAtTime(200, t + dur);
+  const g = AC.createGain(); env(g, t, 0.005, 0.2 * v, dur);
+  o.connect(fl); fl.connect(g); g.connect(musOut); o.start(t); o.stop(t + dur + 0.06);
+}
+function pluck(t, f, v, dec) { tone(musOut, t, 'triangle', f, f, 0.06 * v, dec); }
+function playBeat(n, t, b) {
+  const pos = n & 3, bar = n >> 2, ch = CHORDS[bar % 4], st = Math.floor(n / 32) % 3;
+  if (pos === 0 || pos === 2) kick(t, pos === 0 ? 1 : 0.85);
+  if (pos === 1 || pos === 3) snare(t);
+  hat(t, 0.9); hat(t + b / 2, 0.55);
+  if (st >= 1) { hat(t + b / 4, 0.3); hat(t + b * 3 / 4, 0.3); }
+  bassNote(t, ch.r, b * 0.42); bassNote(t + b / 2, pos === 3 ? ch.r * 2 : ch.r, b * 0.38, 0.8);
+  if (pos === 0) for (const f of ch.c) pluck(t, f, 1, b * 1.6);
+  if (st === 2 && pos === 2) pluck(t + b / 2, ch.c[2] * 2, 0.7, b * 0.5);
+  if (n % 32 === 0) crash(t);
+}
+function playEnd(t) { crash(t); kick(t, 1.1); for (const f of CHORDS[0].c) pluck(t, f, 1.4, 2.6); bassNote(t, 110, 1.6, 1.1); }
+
+// ---------- 曲目与时间轴 ----------
+const music = { kind: 'builtin', name: '内置练习曲', buf: null, src: null };
+const beatLen = () => 60 / cfg.bpm;
+const offSec = () => (music.kind === 'file' ? cfg.offFile : cfg.offBuiltin) / 1000;
+// 音乐里第 n 拍（第一阶段第一拍 n=0，预备拍为负）的歌曲时间
+const musicOrigin = () => music.kind === 'file' ? offSec() : 0;
+const musicBeat = n => musicOrigin() + n * beatLen();
+// 目标（判定）时间；内置曲时偏移作为校准量叠加
+const targetTime = n => offSec() + n * beatLen();
+
+const clk = { startAC: 0, off: null, frozen: null };
+function acFromPerf(pms) {
+  let o;
+  const ts = AC.getOutputTimestamp ? AC.getOutputTimestamp() : null;
+  if (ts && ts.performanceTime > 0 && ts.contextTime > 0) o = ts.contextTime - ts.performanceTime / 1000;
+  else o = AC.currentTime - (AC.outputLatency || AC.baseLatency || 0) - performance.now() / 1000;
+  if (clk.off == null || Math.abs(o - clk.off) > 0.03) clk.off = o; else clk.off += (o - clk.off) * 0.05;
+  return clk.off + pms / 1000;
+}
+function songAt(pms) { if (clk.frozen != null) return clk.frozen; return acFromPerf(pms) - clk.startAC; }
+
+function newMusicBus() {
+  if (musOut) { try { musOut.disconnect(); } catch (e) {} }
+  musOut = AC.createGain(); musOut.gain.value = 0.85; musOut.connect(AC.destination);
+}
+function stopMusic(fade = 0) {
+  sched.on = false;
+  if (!AC) return;
+  const bus = musOut, src = music.src; music.src = null;
+  if (fade > 0 && bus) {
+    bus.gain.setTargetAtTime(0.0001, AC.currentTime, fade / 4);
+    setTimeout(() => { try { bus.disconnect(); } catch (e) {} try { src && src.stop(); } catch (e) {} }, fade * 1000 + 100);
+  } else {
+    try { bus && bus.disconnect(); } catch (e) {}
+    try { src && src.stop(); } catch (e) {}
+  }
+  musOut = null;
+}
+// 从歌曲时间 s0 开始播放（s0 可为负：先静音等待）
+function startClock(s0, first = null) {
+  const lead = 0.12, now = AC.currentTime;
+  clk.startAC = now + lead - s0; clk.off = null; clk.frozen = null;
+  newMusicBus();
+  if (music.kind === 'file' && music.buf) {
+    const src = AC.createBufferSource(); src.buffer = music.buf; src.connect(musOut);
+    const offset = Math.max(0,s0,first??0);
+    if(offset < music.buf.duration)src.start(clk.startAC+offset,offset);
+    music.src = src;
+  }
+}
+const sched = { on: false, next: 0, last: 96, mode: 'game', ciFrom: 0 };
+function schedPump() {
+  if (!sched.on || !AC || !musOut) return;
+  const b = beatLen(), horizon = AC.currentTime - clk.startAC + 0.3;
+  for (let guard = 0; guard < 64; guard++) {
+    const n = sched.next;
+    if (n > sched.last) { sched.on = false; break; }
+    const mt = musicBeat(n);
+    if (mt > horizon) break;
+    sched.next++;
+    const at = clk.startAC + mt;
+    if (at < AC.currentTime - 0.005) continue;
+    if (sched.mode === 'game') {
+      if (n >= sched.ciFrom - COUNTIN && n < sched.ciFrom) sticks(at, n === sched.ciFrom - COUNTIN);
+      if (music.kind === 'builtin') { if (n >= sched.ciFrom && n < TOTAL) playBeat(n, at, b); else if (n === TOTAL) playEnd(at); }
+    } else {
+      if (music.kind === 'builtin' && n >= 0) playBeat(n % TOTAL, at, b);
+      click(at, (((n % 4) + 4) % 4) === 0);
+    }
+  }
+}
+
+// =========================================================
+//  画面元素
+// =========================================================
+let RT = 0;
+let shake = 0, flashUntil = 0;
+
+// ---------- 忍者（复用 offbeat 版剪影） ----------
+const POSES = {
+  idle:   { hy: 0,  c: [-2, -46], h: [0, -70],  fe: [14, -24], fh: [18, -8],  be: [-12, -28], bh: [-6, -14], fk: [18, 20], ff: [26, 58], bk: [-14, 22], bf: [-24, 58], sw: 2.6 },
+  ready:  { hy: 8,  c: [6, -42],  h: [10, -64], fe: [-2, -24], fh: [-12, -10], be: [-8, -24], bh: [-14, -8], fk: [24, 14], ff: [38, 50], bk: [-20, 16], bf: [-36, 50], sw: 2.75 },
+  slash:  { hy: 4,  c: [12, -44], h: [18, -64], fe: [32, -50], fh: [52, -60], be: [-14, -40], bh: [-30, -30], fk: [30, 12], ff: [44, 54], bk: [-20, 20], bf: [-40, 54], sw: -0.1 },
+  follow: { hy: 8,  c: [10, -40], h: [16, -60], fe: [30, -30], fh: [44, -20], be: [-12, -36], bh: [-28, -24], fk: [28, 14], ff: [42, 50], bk: [-22, 18], bf: [-42, 50], sw: 0.9 },
+  hit:    { hy: 2,  c: [-16, -42], h: [-24, -60], fe: [-2, -58], fh: [12, -74], be: [-26, -48], bh: [-34, -64], fk: [10, 22], ff: [20, 58], bk: [-22, 18], bf: [-36, 58], sw: -1.3 },
+};
+function lerpPose(a, b, t) {
+  const o = {};
+  for (const k in a) o[k] = Array.isArray(a[k]) ? [lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t)] : lerp(a[k], b[k], t);
+  return o;
+}
+function chain(n, len) { const p = []; for (let i = 0; i < n; i++) p.push({ x: 0, y: 0, px: 0, py: 0 }); return { p, len, init: false }; }
+const ninja = { x: JUDGE_X - 140, y: GROUND - 69, facing: 1, anim: null, animT: -9, ready: 0, scarf: chain(9, 10), band1: chain(6, 7), band2: chain(5, 7) };
+function ninjaPose() {
+  const br = Math.sin(RT * 2.2) * 1.5;
+  const base = lerpPose(POSES.idle, POSES.ready, ninja.ready);
+  base.c[1] += br; base.h[1] += br;
+  const a = ninja.anim, t = RT - ninja.animT;
+  if (a === 'slash') {
+    if (t < 0.04) return lerpPose(POSES.ready, POSES.slash, easeOut(t / 0.04));
+    if (t < 0.13) return lerpPose(POSES.slash, POSES.follow, (t - 0.04) / 0.09);
+    if (t < 0.38) return lerpPose(POSES.follow, base, easeOut((t - 0.13) / 0.25));
+  } else if (a === 'hit') {
+    if (t < 0.06) return lerpPose(base, POSES.hit, t / 0.06);
+    if (t < 0.45) return lerpPose(POSES.hit, base, easeOut((t - 0.06) / 0.39));
+  }
+  return base;
+}
+function ninjaSlash() { ninja.anim = 'slash'; ninja.animT = RT; slashTrails.push({ x: ninja.x, y: ninja.y, f: 1, t: RT }); }
+function ninjaHit() { ninja.anim = 'hit'; ninja.animT = RT; }
+function stepChain(ch, ax, ay, wind, dt) {
+  if (!ch.init) { for (const p of ch.p) { p.x = p.px = ax; p.y = p.py = ay; } ch.init = true; }
+  const g = 420 * dt * dt;
+  for (let i = 1; i < ch.p.length; i++) {
+    const p = ch.p[i];
+    const vx = (p.x - p.px) * 0.96, vy = (p.y - p.py) * 0.96;
+    p.px = p.x; p.py = p.y;
+    p.x += vx + wind * dt * dt * (0.6 + 0.4 * Math.sin(RT * 7 + i));
+    p.y += vy + g + Math.sin(RT * 9 + i * 0.8) * 20 * dt * dt;
+  }
+  ch.p[0].x = ax; ch.p[0].y = ay;
+  for (let it = 0; it < 4; it++) for (let i = 1; i < ch.p.length; i++) {
+    const a = ch.p[i - 1], b = ch.p[i];
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - ch.len) / d;
+    if (i === 1) { b.x -= dx * k; b.y -= dy * k; } else { a.x += dx * k * 0.5; a.y += dy * k * 0.5; b.x -= dx * k * 0.5; b.y -= dy * k * 0.5; }
+  }
+}
+function updateNinja(dt) {
+  if (dt <= 0) return;
+  const pose = ninjaPose(), f = ninja.facing, x = ninja.x, y = ninja.y + pose.hy;
+  const neck = [x + lerp(pose.c[0], pose.h[0], 0.6) * f, y + lerp(pose.c[1], pose.h[1], 0.6)];
+  const head = [x + pose.h[0] * f, y + pose.h[1]];
+  const wind = -f * 2600 - 600;
+  stepChain(ninja.scarf, neck[0] - 4 * f, neck[1], wind, dt);
+  stepChain(ninja.band1, head[0] - 10 * f, head[1] - 3, wind * 1.2, dt);
+  stepChain(ninja.band2, head[0] - 10 * f, head[1] - 1, wind * 1.0, dt);
+}
+function drawChain(ch, w0, w1) {
+  const p = ch.p;
+  ctx.strokeStyle = P.fg; ctx.lineCap = 'round';
+  for (let i = 1; i < p.length; i++) {
+    ctx.lineWidth = lerp(w0, w1, i / (p.length - 1));
+    ctx.beginPath(); ctx.moveTo(p[i - 1].x, p[i - 1].y); ctx.lineTo(p[i].x, p[i].y); ctx.stroke();
+  }
+}
+function drawNinja() {
+  const pose = ninjaPose(), x = ninja.x, f = 1;
+  let y = ninja.y;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1.18, 1.18); ctx.translate(-x, -y);
+  y += pose.hy;
+  const pt = k => [x + pose[k][0] * f, y + pose[k][1]];
+  const hip = [x, y], c = pt('c'), h = pt('h');
+  const sh = [lerp(c[0], h[0], 0.12), lerp(c[1], h[1], 0.12) + 4];
+  ctx.strokeStyle = P.fg; ctx.fillStyle = P.fg; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const line = (pts, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); };
+  drawChain(ninja.scarf, 9, 3);
+  line([hip, pt('bk'), pt('bf')], 13);
+  line([sh, pt('be'), pt('bh')], 10);
+  line([hip, c], 23);
+  ctx.beginPath(); ctx.moveTo(hip[0] - 9, hip[1] + 2); ctx.lineTo(hip[0] + 9, hip[1] + 2); ctx.lineTo(hip[0] + 12 * f, hip[1] + 16); ctx.lineTo(hip[0] - 12 * f, hip[1] + 14); ctx.fill();
+  line([hip, pt('fk'), pt('ff')], 14);
+  ctx.beginPath(); ctx.arc(h[0], h[1], 14, 0, 7); ctx.fill();
+  line([[lerp(c[0], h[0], .5), lerp(c[1], h[1], .5)], h], 10);
+  drawChain(ninja.band1, 3.5, 1.5); drawChain(ninja.band2, 3, 1.2);
+  const fh = pt('fh'), a = pose.sw, ca = Math.cos(a), sa = Math.sin(a);
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(fh[0] - ca * 12, fh[1] - sa * 12); ctx.lineTo(fh[0] + ca * 78, fh[1] + sa * 78); ctx.stroke();
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(fh[0] - ca * 14, fh[1] - sa * 14); ctx.lineTo(fh[0] + ca * 2, fh[1] + sa * 2); ctx.stroke();
+  ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(fh[0] + ca * 4 - sa * 6, fh[1] + sa * 4 + ca * 6); ctx.lineTo(fh[0] + ca * 4 + sa * 6, fh[1] + sa * 4 - ca * 6); ctx.stroke();
+  line([sh, pt('fe'), fh], 10);
+  ctx.restore();
+}
+const slashTrails = [];
+function drawSlashTrails() {
+  for (let i = slashTrails.length - 1; i >= 0; i--) {
+    const s = slashTrails[i], t = (RT - s.t) / 0.14;
+    if (t > 1) { slashTrails.splice(i, 1); continue; }
+    const cx = s.x + 10, cy = s.y - 50, a0 = -2.5, a1 = 0.55, R = 138;
+    ctx.fillStyle = P.fg; ctx.beginPath();
+    const N = 22, shrink = 1 - easeIn(t);
+    for (let k = 0; k <= N; k++) { const a = lerp(a0, a1, k / N); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); }
+    for (let k = N; k >= 0; k--) { const u = k / N, a = lerp(a0, a1, u), r = R - shrink * (2 + 30 * Math.sin(u * Math.PI) * u); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    ctx.fill();
+  }
+}
+
+// ---------- 柠檬 / 炸弹 ----------
+function lemonPath(r) {
+  ctx.beginPath();
+  ctx.moveTo(-1.42 * r, 0);
+  ctx.bezierCurveTo(-1.25 * r, -0.22 * r, -1.15 * r, -0.9 * r, 0, -0.9 * r);
+  ctx.bezierCurveTo(1.15 * r, -0.9 * r, 1.25 * r, -0.22 * r, 1.42 * r, 0);
+  ctx.bezierCurveTo(1.25 * r, 0.22 * r, 1.15 * r, 0.9 * r, 0, 0.9 * r);
+  ctx.bezierCurveTo(-1.15 * r, 0.9 * r, -1.25 * r, 0.22 * r, -1.42 * r, 0);
+  ctx.closePath();
+}
+// type Y：空心（代替黄柠檬）；R：实心 + 反色斜纹（代替红柠檬，「必斩」）
+function drawLemonBody(type, r) {
+  ctx.lineJoin = 'round';
+  lemonPath(r); ctx.strokeStyle = P.bg; ctx.lineWidth = 9; ctx.stroke();
+  if (type === 'Y') {
+    lemonPath(r); ctx.fillStyle = P.bg; ctx.fill();
+    ctx.strokeStyle = P.fg; ctx.lineWidth = 5; ctx.stroke();
+    ctx.fillStyle = P.fg;
+    for (const [px, py] of [[-0.45, -0.25], [0.1, 0.3], [0.5, -0.15], [-0.15, 0.05]]) { ctx.beginPath(); ctx.arc(px * r, py * r, 2.6, 0, 7); ctx.fill(); }
+  } else {
+    lemonPath(r); ctx.fillStyle = P.fg; ctx.fill();
+    ctx.save(); lemonPath(r); ctx.clip();
+    ctx.rotate(-0.75); ctx.fillStyle = P.bg; ctx.fillRect(-2 * r, -0.14 * r, 4 * r, 0.28 * r);
+    ctx.restore();
+  }
+  // 叶
+  ctx.save(); ctx.translate(0.15 * r, -0.95 * r); ctx.rotate(-0.5);
+  ctx.beginPath(); ctx.ellipse(0.3 * r, 0, 0.42 * r, 0.17 * r, 0, 0, 7);
+  ctx.strokeStyle = P.bg; ctx.lineWidth = 4; ctx.stroke(); ctx.fillStyle = P.fg; ctx.fill();
+  ctx.restore();
+}
+function drawLemon(x, y, rot, type, r = 30) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); drawLemonBody(type, r); ctx.restore();
+}
+function drawBomb(x, y, r = 30) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const body = () => { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.rect(-r * 0.32, -r * 1.18, r * 0.64, r * 0.34); };
+  const fuse = () => { ctx.beginPath(); ctx.moveTo(0, -r * 1.15); ctx.quadraticCurveTo(r * 0.2, -r * 1.7, r * 0.7, -r * 1.6); };
+  ctx.strokeStyle = P.bg; ctx.lineWidth = 9; body(); ctx.stroke(); fuse(); ctx.lineWidth = 8; ctx.stroke();
+  ctx.fillStyle = P.fg; body(); ctx.fill();
+  ctx.strokeStyle = P.fg; ctx.lineWidth = 3; fuse(); ctx.stroke();
+  // 反色 ✕
+  ctx.strokeStyle = P.bg; ctx.lineWidth = Math.max(4, r * 0.16);
+  const k = r * 0.38;
+  ctx.beginPath(); ctx.moveTo(-k, -k + 3); ctx.lineTo(k, k + 3); ctx.moveTo(k, -k + 3); ctx.lineTo(-k, k + 3); ctx.stroke();
+  const fl = 0.8 + 0.4 * Math.sin(RT * 40), sx = r * 0.7, sy = -r * 1.6;
+  ctx.fillStyle = P.fg; ctx.strokeStyle = P.bg; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + RT * 9, rr = (i % 2 ? 4 : 11) * fl; ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.stroke(); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- 碎片与爆炸 ----------
+const halves = [], drops = [], booms = [];
+function cutLemon(x, y, type, perfect, vx0) {
+  const cutA = 0.55, nx = -Math.sin(cutA), ny = Math.cos(cutA), sp = perfect ? 340 : 240;
+  for (const half of [1, -1]) halves.push({ x, y, type, vx: nx * sp * half + vx0 * 0.4 + 60, vy: ny * sp * half - 260, rot: 0, vr: half * (4 + Math.random() * 4), cut: cutA, half });
+  inkBurst(x, y, perfect ? 22 : 12, 0.3, 1.8, perfect ? 520 : 380);
+}
+function inkBurst(x, y, n, dirA, spread, sp) {
+  for (let i = 0; i < n; i++) {
+    const a = dirA + (Math.random() - .5) * spread, v = sp * (0.4 + Math.random() * 0.8);
+    drops.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, r: 1.5 + Math.random() * 5 });
+  }
+}
+function updateFx(dt) {
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i]; d.vy += 900 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.r *= Math.pow(0.6, dt);
+    if (d.r < 0.6 || d.y > H + 50) drops.splice(i, 1);
+  }
+  for (let i = halves.length - 1; i >= 0; i--) {
+    const p = halves[i]; p.vy += 1300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    if (p.y > H + 100) halves.splice(i, 1);
+  }
+  for (let i = booms.length - 1; i >= 0; i--) if (RT - booms[i].t > 0.9) booms.splice(i, 1);
+  shake = Math.max(0, shake - dt * 60);
+  updateNinja(dt);
+}
+function drawHalf(p) {
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+  ctx.save(); ctx.rotate(p.cut);
+  ctx.beginPath(); if (p.half > 0) ctx.rect(-80, 0, 160, 80); else ctx.rect(-80, -80, 160, 80);
+  ctx.clip(); ctx.rotate(-p.cut);
+  drawLemonBody(p.type, 30);
+  ctx.rotate(p.cut);
+  ctx.fillStyle = P.bg; ctx.beginPath(); ctx.ellipse(0, p.half * 2, 34, 9, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = P.fg; for (const sx of [-14, 0, 14]) { ctx.beginPath(); ctx.ellipse(sx, p.half * 3, 3, 1.6, 0, 0, 7); ctx.fill(); }
+  ctx.restore(); ctx.restore();
+}
+function drawFx() {
+  for (const p of halves) drawHalf(p);
+  ctx.fillStyle = P.fg;
+  for (const d of drops) { ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 7); ctx.fill(); }
+  for (const b of booms) {
+    const t = (RT - b.t) / 0.9;
+    const R = 30 + easeOut(t * 2.2) * 120;
+    ctx.save(); ctx.translate(b.x, b.y);
+    ctx.fillStyle = P.fg; ctx.beginPath();
+    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + b.seed, rr = R * (i % 2 ? 0.55 : 1) * (0.85 + 0.3 * Math.sin(i * 7.1 + b.seed)); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fill();
+    if (t > 0.18) { ctx.fillStyle = P.bg; ctx.beginPath(); ctx.arc(0, 0, R * easeOut((t - 0.18) * 1.6) * 1.05, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+}
+
+// ---------- 背景 ----------
+function drawBackground() {
+  ctx.fillStyle = P.fg;
+  // 月
+  ctx.beginPath(); ctx.arc(1085, 175, 74, 0, 7); ctx.fill();
+  ctx.fillStyle = P.bg; ctx.beginPath(); ctx.arc(1112, 160, 64, 0, 7); ctx.fill();
+  // 左侧竹（与节拍无关的缓慢摇曳）
+  ctx.fillStyle = P.fg;
+  for (const [x, w, ph] of [[40, 16, 0], [86, 12, 1.3], [128, 9, 2.4]]) {
+    const sway = Math.sin(RT * 0.7 + ph) * 10;
+    ctx.beginPath(); ctx.moveTo(x - w / 2, GROUND); ctx.lineTo(x + w / 2, GROUND);
+    ctx.quadraticCurveTo(x + w / 2 + sway * 0.4, GROUND / 2, x + sway + w / 2, -20);
+    ctx.lineTo(x + sway - w / 2, -20); ctx.quadraticCurveTo(x - w / 2 + sway * 0.4, GROUND / 2, x - w / 2, GROUND); ctx.fill();
+    ctx.strokeStyle = P.bg; ctx.lineWidth = 2;
+    for (let y = GROUND - 70; y > 0; y -= 72) { const k = 1 - y / GROUND, xx = x + sway * k * k * 0.9; ctx.beginPath(); ctx.moveTo(xx - w / 2, y); ctx.lineTo(xx + w / 2, y); ctx.stroke(); }
+    for (let y = 90; y < 330; y += 110) {
+      const k = 1 - y / GROUND, xx = x + sway * k * k + w / 2;
+      ctx.beginPath(); ctx.ellipse(xx + 26, y + 6 + ph * 4, 30, 6, 0.35 + Math.sin(RT + ph + y) * 0.08, 0, 7); ctx.fill();
+    }
+  }
+}
+function drawGround() {
+  ctx.fillStyle = P.fg; ctx.fillRect(VIEW_L - 10, GROUND, VIEW_R - VIEW_L + 20, H - GROUND + 40);
+  ctx.beginPath();
+  for (let x = Math.floor(VIEW_L / 23) * 23; x < VIEW_R; x += 23) { const h = 5 + ((x * 7919) % 9); ctx.moveTo(x, GROUND + 1); ctx.lineTo(x + 5, GROUND - h); ctx.lineTo(x + 9, GROUND + 1); }
+  ctx.fill();
+}
+function drawRing(s, pulseOn) {
+  let pulse = 0;
+  if (pulseOn) {
+    const b = beatLen(), n = Math.floor((s - targetTime(0)) / b + 1e-6), dt = s - targetTime(n);
+    if (n >= run.countFrom - COUNTIN && n < TOTAL && dt >= 0) pulse = Math.exp(-dt / 0.12);
+  }
+  const R = 48 + pulse * 8;
+  ctx.lineCap = 'butt';
+  const seg = (y0, y1) => {
+    ctx.strokeStyle = P.bg; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(JUDGE_X, y0); ctx.lineTo(JUDGE_X, y1); ctx.stroke();
+    ctx.strokeStyle = P.fg; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(JUDGE_X, y0); ctx.lineTo(JUDGE_X, y1); ctx.stroke(); ctx.setLineDash([]);
+  };
+  seg(LANE_Y - 140, LANE_Y - R - 6); seg(LANE_Y + R + 6, GROUND);
+  ctx.strokeStyle = P.bg; ctx.lineWidth = 11 + pulse * 6; ctx.beginPath(); ctx.arc(JUDGE_X, LANE_Y, R, 0, 7); ctx.stroke();
+  ctx.strokeStyle = P.fg; ctx.lineWidth = 4 + pulse * 6; ctx.beginPath(); ctx.arc(JUDGE_X, LANE_Y, R, 0, 7); ctx.stroke();
+  // 中心刻线
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(JUDGE_X, LANE_Y - R + 2); ctx.lineTo(JUDGE_X, LANE_Y - R + 14); ctx.moveTo(JUDGE_X, LANE_Y + R - 2); ctx.lineTo(JUDGE_X, LANE_Y + R - 14); ctx.stroke();
+}
+
+// ---------- 第三阶段：烟云遮挡（只改可见性，不改判定） ----------
+const CLOUDS = [
+  { w: 200, v: 82, x0: 560, ph: 0 },
+  { w: 160, v: 128, x0: 880, ph: 1.7 },
+  { w: 220, v: 96, x0: 1160, ph: 3.1 },
+  { w: 170, v: 146, x0: 1440, ph: 4.4 },
+];
+const CLOUD_CLIP = JUDGE_X - 78;
+function drawClouds(s) {
+  const start = stageBoundary(2);
+  if (s < start) return;
+  const grow = easeOut((s - start) / (beatLen() * 1.2));
+  ctx.save(); ctx.beginPath(); ctx.rect(CLOUD_CLIP, 0, 4000, GROUND); ctx.clip();
+  for (const c of CLOUDS) {
+    const left = CLOUD_CLIP - c.w / 2 - 80, right = Math.max(1440, VIEW_R + c.w / 2 + 20), L = right - left;
+    let x = c.x0 - c.v * (s - start);
+    x = left + (((x - left) % L) + L) % L;
+    ctx.save(); ctx.translate(x, LANE_Y + Math.sin(s * 1.3 + c.ph) * 12); ctx.scale(grow, grow);
+    ctx.fillStyle = P.fg; ctx.beginPath();
+    const n = 6;
+    for (let j = 0; j < n; j++) {
+      const u = j / (n - 1) - 0.5, cx = u * c.w * 0.78, cy = Math.sin(j * 2.3 + c.ph) * 10;
+      const r = (c.w * 0.2 + 34) * (1 - Math.abs(u) * 0.45) * (0.92 + 0.1 * Math.sin(s * 2.1 + j * 1.7 + c.ph));
+      ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, 7);
+    }
+    ctx.fill();
+    ctx.strokeStyle = P.bg; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (let j = 0; j < 2; j++) {
+      const sx = (j ? 0.22 : -0.2) * c.w, sy = j ? 14 : -12, a = s * 0.8 + c.ph + j;
+      ctx.beginPath(); ctx.arc(sx, sy, 16, a, a + 4.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(sx + 6, sy + 2, 7, a + 2, a + 5.5); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// =========================================================
+//  对局
+// =========================================================
+let state = 'title', stateT = 0;
+let objs = [];
+const run = { lives: LIVES, over: false, countFrom: 0, log: [], fb: null, recent: [], st: [], s: 0, failInfo: null, finishedAt: 0, session: '' };
+const stageBoundary = k => targetTime(BEATS_STAGE * k) - beatLen() / 2;
+function newStats(k) { return { targets: k === 0 ? 32 : 16, bombs: k === 0 ? 0 : 16, hits: 0, perfect: 0, early: 0, late: 0, miss: 0, extra: 0, bomb: 0, bombPass: 0, sumAbs: 0, sumErr: 0, skipped: false }; }
+function resetRun(fromStage) {
+  Object.assign(run, { lives: LIVES, over: false, countFrom: BEATS_STAGE * fromStage, log: [], fb: null, recent: [], st: [0, 1, 2].map(newStats), s: 0, failInfo: null, finishedAt: 0, session: new Date().toISOString() });
+  for (let k = 0; k < fromStage; k++) run.st[k].skipped = true;
+  objs = [];
+  for (let i = 0; i < TOTAL; i++) {
+    const st = Math.floor(i / BEATS_STAGE), pos = i % 4;
+    const type = st === 0 ? (pos % 2 === 0 ? 'Y' : 'R') : (pos % 2 === 0 ? 'B' : 'R');
+    objs.push({ i, st, bar: Math.floor((i % BEATS_STAGE) / 4) + 1, beat: pos + 1, type, state: 'live', skip: i < run.countFrom, botJ: 0, botDone: false });
+  }
+  halves.length = drops.length = booms.length = slashTrails.length = 0;
+  shake = 0; flashUntil = 0;
+}
+function startRun(fromStage = 0) {
+  ensureAC();
+  stopMusic(0); stopPreview();
+  resetRun(fromStage);
+  const b = beatLen();
+  if (BOT) for (const o of objs) o.botJ = BOT === 'messy' ? (Math.random() + Math.random() + Math.random() - 1.5) * 0.12 : (Math.random() - 0.5) * 0.08;
+  briefStage(fromStage);
+}
+function briefStage(k){
+  stopMusic(); run.stage=k;run.countFrom=k*BEATS_STAGE;
+  run.fb=null; shake=0; flashUntil=0;
+  halves.length=drops.length=booms.length=slashTrails.length=0;
+  $('bPause').style.display='none';
+  $('stageName').textContent=STAGES[k].name;
+  $('task').textContent=tr([
+    '柠檬到达圆心时，每一拍都斩。',
+    '避开第 1、3 拍的炸弹，只斩第 2、4 拍。',
+    '听鼓点，穿过迷雾只斩第 2、4 拍。'
+  ][k],[
+    'Slice on every beat as each lemon reaches the center.',
+    'Skip bombs on 1 and 3, and slice on 2 and 4.',
+    'Listen through the fog and slice only on 2 and 4.'
+  ][k]);
+  cv.focus();showOv('brief');go('brief');
+}
+function beginStage(){
+  const s0 = targetTime(run.countFrom - COUNTIN) - 0.35;
+  startClock(s0, run.stage ? musicBeat(run.countFrom) : null);
+  sched.on = true; sched.mode = 'game'; sched.ciFrom = run.countFrom; sched.last = Math.min(TOTAL,run.countFrom+BEATS_STAGE-1);
+  sched.next = run.countFrom - COUNTIN;
+  run.s = s0;
+  ninja.ready = 1;
+  showOv(null);
+  $('bPause').style.display = 'block';
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  cv.focus();
+  go('play');
+}
+function go(s) { state = s; stateT = performance.now(); }
+
+function showFb(main, sub, kind) { run.fb = { main, sub, kind, t: performance.now() }; }
+function stageOfBeat(gi) { return clamp(Math.floor(gi / BEATS_STAGE), 0, 2); }
+function logRow(o, gi, input, err, judg) {
+  const t0 = targetTime(0);
+  run.log.push({
+    time: input != null ? input : targetTime(gi) + WIN_H / 1000,
+    stage: stageOfBeat(gi) + 1, bar: Math.floor((gi % BEATS_STAGE) / 4) + 1, beat: gi % 4 + 1, gi: gi + 1,
+    obj: o ? OBJ_NAME[o.type] : 'none',
+    target: Math.round((targetTime(gi) - t0) * 1000),
+    input: input != null ? Math.round((input - t0) * 1000) : '',
+    err: err != null ? err : '', judg, lives: run.lives,
+  });
+}
+function objX(o, s) { return JUDGE_X + (targetTime(o.i) - s) / beatLen() * SPACING; }
+
+function press(pms) { if (state === 'play' && !run.over) pressSong(songAt(pms)); }
+function pressSong(s) {
+  ninjaSlash();
+  const b = beatLen();
+  if (s < targetTime(run.countFrom) - WIN_H / 1000) { sfx.slash(); showFb(tr('预备',`Ready`), tr('等第一拍到了再斩',`Wait for the first lemon`), 'soft'); return; }
+  let best = null, bd = 0;
+  for (const o of objs) {
+    if(o.st!==run.stage) continue;
+    if (o.skip || o.state !== 'live') continue;
+    const d = (s - targetTime(o.i)) * 1000;
+    if (Math.abs(d) <= WIN_H && (!best || Math.abs(d) < Math.abs(bd))) { best = o; bd = d; }
+  }
+  if (!best) {
+    const gi = clamp(Math.round((s - targetTime(0)) / b), run.countFrom, run.countFrom+BEATS_STAGE-1);
+    const near = objs[gi], ms = Math.round((s - targetTime(gi)) * 1000);
+    const repeat = near && Math.abs(ms) <= WIN_H && near.state === 'hit';
+    run.st[stageOfBeat(gi)].extra++;
+    logRow(repeat ? near : null, gi, s, ms, repeat ? 'Extra(repeat)' : 'Extra');
+    showFb('Extra', repeat ? tr('多打 · 这一拍已经斩过',`Already sliced`) : tr('空振 · 这里没有目标',`No target here`), 'extra');
+    sfx.extra();
+    return;
+  }
+  const o = best, ms = Math.round(bd), stt = run.st[o.st];
+  const x = objX(o, s);
+  if (o.type === 'B') {
+    o.state = 'boom';
+    stt.bomb++; run.lives--;
+    logRow(o, o.i, s, ms, 'BombHit');
+    booms.push({ x, y: LANE_Y, t: RT, seed: Math.random() * 6 });
+    inkBurst(x, LANE_Y, 30, -Math.PI / 2, 6.2, 620);
+    shake = 22; flashUntil = RT + 0.09; ninjaHit(); sfx.boom();
+    showFb('BOMB', run.lives > 0 ? tr(`误斩炸弹 · 剩余生命 ${run.lives}`,`Hearts left · ${run.lives}`) : tr('误斩炸弹 · 生命归零',`No hearts left`), 'bomb');
+    if (run.lives <= 0) fail(o, s);
+    return;
+  }
+  o.state = 'hit';
+  const grade = Math.abs(ms) <= WIN_P ? 'Perfect' : ms < 0 ? 'Early' : 'Late';
+  stt.hits++; stt[grade.toLowerCase()]++; stt.sumAbs += Math.abs(ms); stt.sumErr += ms;
+  run.recent.push(ms); if (run.recent.length > 8) run.recent.shift();
+  logRow(o, o.i, s, ms, grade);
+  cutLemon(x, LANE_Y, o.type, grade === 'Perfect', -SPACING / b);
+  sfx.cut(grade === 'Perfect');
+  let sub;
+  if (grade === 'Perfect') sub = ms === 0 ? '0ms' : `${Math.abs(ms)}ms ${ms < 0 ? 'Early' : 'Late'}`;
+  else sub = `${Math.abs(ms)}ms`;
+  showFb(grade, sub, grade === 'Perfect' ? 'perfect' : 'off');
+}
+function judgePassed(s) {
+  for (const o of objs) {
+    if(o.st!==run.stage) continue;
+    if (o.skip || o.state !== 'live') continue;
+    if ((s - targetTime(o.i)) * 1000 > WIN_H) {
+      if (o.type === 'B') { o.state = 'pass'; run.st[o.st].bombPass++; logRow(o, o.i, null, null, 'BombPass'); }
+      else { o.state = 'miss'; o.missT = s; run.st[o.st].miss++; logRow(o, o.i, null, null, 'Miss'); showFb('Miss', tr('漏拍',`Too late`), 'miss'); sfx.miss(); }
+    }
+  }
+}
+function fail(o, s) {
+  run.over = true;
+  clk.frozen = s; run.s = s;
+  stopMusic(0);
+  run.failInfo = { stage: o.st, bar: o.bar, beat: o.beat };
+  $('bPause').style.display = 'none';
+  go('failing');
+}
+function finishRun(s) {
+  run.over = true; run.finishedAt = s;
+  stopMusic(1.6);
+  $('bPause').style.display = 'none';
+  clk.frozen = s;
+  go('finishing');
+}
+function botStep(s) {
+  for (const o of objs) {
+    if(o.st!==run.stage) continue;
+    if (o.skip || o.botDone) continue;
+    const t = targetTime(o.i) + o.botJ;
+    if (s < t) break;
+    o.botDone = true;
+    if (BOT === 'messy' && Math.random() < 0.08) continue;
+    if (o.type === 'B') { if (BOT === 'bomb' || (BOT === 'messy' && Math.random() < 0.025)) pressSong(t); }
+    else pressSong(t);
+    if (run.over) return;
+    if (BOT === 'messy' && Math.random() < 0.07) pressSong(t + beatLen() / 2);
+    if (run.over) return;
+  }
+}
+
+// ---------- 暂停 ----------
+function pauseGame() {
+  if (state !== 'play') return;
+  run.s = songAt(performance.now());
+  clk.frozen = run.s;
+  if (AC) AC.suspend();
+  go('pause'); showOv('ovPause');
+  $('bResume').focus();
+}
+function resumeGame() {
+  if (state !== 'pause') return;
+  showOv(null);
+  const done = () => { clk.off = null; clk.frozen = null; go('play'); cv.focus(); };
+  if (AC) AC.resume().then(done, done); else done();
+}
+function toHome() {
+  stopMusic(0); stopPreview();
+  if (AC && AC.state === 'suspended') AC.resume();
+  clk.frozen = null; ninja.ready = 0;
+  $('bPause').style.display = 'none';
+  objs = []; run.fb = null;
+  halves.length = drops.length = booms.length = 0;
+  refreshTitle(); showOv('ovTitle'); go('title');
+  $('bStart').focus();
+}
+
+// =========================================================
+//  每帧
+// =========================================================
+let lastNow = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
+  if (state !== 'pause') RT += dt;
+  try { update(now, state === 'pause' ? 0 : dt); draw(); } catch (e) { console.error(e); }
+  requestAnimationFrame(frame);
+}
+function update(now, dt) {
+  if(state==='brief'){
+    if(document.hidden)stateT=now;
+    else if(now-stateT>=3000)beginStage();
+    return;
+  }
+  if (state === 'play') {
+    const s = songAt(now); run.s = s;
+    schedPump();
+    if (BOT) botStep(s);
+    if (!run.over) judgePassed(s);
+    if (!run.over && s > targetTime(TOTAL) + 0.5) finishRun(s);
+    if(!run.over && run.stage<2 && s>=targetTime(run.countFrom+BEATS_STAGE-1)+Math.max(WIN_H/1000+.01,beatLen()*.85)){
+      briefStage(run.stage+1);return;
+    }
+  } else if (state === 'failing') {
+    if (now - stateT > 1300) { buildEnd(false); showOv('ovEnd'); go('fail'); }
+  } else if (state === 'finishing') {
+    if (now - stateT > 900) { buildEnd(true); showOv('ovEnd'); go('result'); }
+  } else if (state === 'music' && prev.on) {
+    schedPump(); prevIndicator(now);
+  }
+  if (dt > 0) updateFx(dt);
+}
+
+function palIdx(){return run.stage??0;}
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if(state==='brief')return;
+  const inGame = ['play', 'pause', 'failing', 'fail', 'finishing', 'result'].includes(state) && objs.length;
+  const s = inGame ? run.s : 0;
+  const k = inGame ? palIdx(s) : 0;
+  const flip = RT < flashUntil;
+  const scene = inv => {
+    setPal(inv !== flip);
+    ctx.fillStyle = P.bg; ctx.fillRect(-OX / SC - 10, -OY / SC - 10, cv.width / DPR / SC + 20, cv.height / DPR / SC + 20);
+    drawWorld(s, inGame);
+    if (inGame) drawHUD(s);
+  };
+  ctx.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY);
+  scene(inGame ? STAGES[k].inv : false);
+
+
+
+
+
+}
+function drawWorld(s, inGame) {
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+  drawBackground();
+  if (inGame) {
+    const b = beatLen(), showNum = true;
+    for (const o of objs) {
+    if(o.st!==run.stage) continue;
+      if (o.skip || o.state === 'hit' || o.state === 'boom') continue;
+      let x = objX(o, s), y = LANE_Y;
+      if (o.state === 'miss') { const dt = s - o.missT; y += 0.5 * 1500 * dt * dt; }
+      if (x < VIEW_L - 90 || x > VIEW_R + 90 || y > GROUND + 60) continue;
+      if (o.type === 'B') drawBomb(x, y);
+      else drawLemon(x, y, -(s - targetTime(o.i)) * 1.2 * (o.type === 'Y' ? 1 : -1) * 0.5, o.type);
+      if (showNum && o.st < 2 && o.state === 'live' && x > JUDGE_X - 50) {
+        ctx.fillStyle = P.fg; ctx.beginPath(); ctx.arc(x, y + 64, 14, 0, 7); ctx.fill();
+        label(String(o.beat), x, y + 65, 18, P.bg);
+      }
+    }
+  }
+  drawFx();
+  if (inGame) drawClouds(s);
+  drawGround();
+  drawRing(s, inGame && palIdx(s) < 2);
+  drawSlashTrails();
+  drawNinja();
+  ctx.restore();
+}
+
+// ---------- HUD ----------
+function drawHeart(x, y, sc, full) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+  ctx.beginPath(); ctx.moveTo(0, 10);
+  ctx.bezierCurveTo(-22, -4, -12, -20, 0, -9); ctx.bezierCurveTo(12, -20, 22, -4, 0, 10); ctx.closePath();
+  if (full) { ctx.fillStyle = P.fg; ctx.fill(); } else { ctx.strokeStyle = P.fg; ctx.lineWidth = 2.5; ctx.stroke(); }
+  ctx.restore();
+}
+function drawHUD(s) {
+  const b = beatLen();
+  const gi = Math.floor((s - targetTime(0)) / b + 0.5);
+  const k = palIdx(s);
+  // 木牌底（挡住背景竹子）
+  ctx.fillStyle = P.bg; ctx.fillRect(22, 14, 400, 112);
+  ctx.strokeStyle = P.fg; ctx.lineWidth = 3; ctx.strokeRect(22, 14, 400, 112);
+  // 心
+  for (let i = 0; i < LIVES; i++) drawHeart(52 + i * 46, 46, 1.35, i < run.lives);
+  // 阶段与进度
+  const stI = STAGES[k];
+  label(stI.name, 196, 46, 22, P.fg, 'left', 900);
+  const barIn = clamp(Math.floor((gi - k * BEATS_STAGE) / 4), -1, 7);
+  for (let i = 0; i < 8; i++) {
+    const x = 196 + i * 22, y = 74;
+    if (i <= barIn && gi >= run.countFrom) { ctx.fillStyle = P.fg; ctx.fillRect(x, y, 16, 10); }
+    else { ctx.strokeStyle = P.fg; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, 14, 8); }
+  }
+  const t = run.st[k];
+  label(tr(`命中 ${t.hits}/${t.targets}　漏拍 ${t.miss}　多打 ${t.extra}${k > 0 ? '　误炸 ' + t.bomb : ''}`,`Hits ${t.hits}/${t.targets}   Miss ${t.miss}   Extra ${t.extra}${k>0?'   Bombs '+t.bomb:''}`), 40, 108, 17, P.fg, 'left', 600);
+
+  // 数字节拍提示（第一、二阶段）
+  if (k < 2) {
+    const nIdx = Math.floor((s - targetTime(0)) / b + 1e-6), since = s - targetTime(nIdx);
+    const curBeat = ((nIdx % 4) + 4) % 4;
+    const active = nIdx >= run.countFrom - COUNTIN && nIdx < TOTAL;
+    const upcomingSt=k;
+    for (let i = 0; i < 4; i++) {
+      const x = 640 + (i - 1.5) * 78, y = 118;
+      const on = active && i === curBeat && since >= 0;
+      const pulse = on ? Math.exp(-since / 0.18) : 0;
+      const sz = 54 * (1 + 0.16 * pulse);
+      if (on) { ctx.fillStyle = P.fg; ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz); label(String(i + 1), x, y + 2, 30, P.bg, 'center', 900); }
+      else { ctx.strokeStyle = P.fg; ctx.lineWidth = 3; ctx.strokeRect(x - sz / 2, y - sz / 2, sz, sz); label(String(i + 1), x, y + 2, 30, P.fg, 'center', 900); }
+      const avoid = upcomingSt >= 1 && i % 2 === 0 && nIdx >= 0;
+      label(avoid ? tr('✕ 勿斩',`✕ Skip`) : tr('斩',`Slice`), x, y + 46, 16, P.fg, 'center', 700);
+    }
+  }
+  // 预备倒数
+  const ci = Math.floor((s - targetTime(run.countFrom - COUNTIN)) / b);
+  if (s < targetTime(run.countFrom)) {
+    const txt = ci < 0 ? tr('预备',`Ready`) : String(COUNTIN - ci);
+    const since = ci < 0 ? 0 : s - targetTime(run.countFrom - COUNTIN + ci);
+    brush(txt, 820, 362, ci < 0 ? 64 : 110, P.fg, 1 + 0.25 * Math.exp(-since / 0.1));
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+  drawFeedback();
+  drawRuler();
+}
+function drawFeedback() {
+  const fb = run.fb; if (!fb) return;
+  const age = performance.now() - fb.t;
+  if (age > FEED_MS && !(state === 'failing' || state === 'fail')) return;
+  const x = 445, y = 292, pop = 1 + 0.3 * Math.exp(-age / 60);
+  if (fb.kind === 'bomb') {
+    ctx.fillStyle = P.fg; ctx.fillRect(x - 200, y - 54, 400, 108);
+    brush(fb.main, x, y - 14, 54, P.bg, pop, false);
+    label(fb.sub, x, y + 32, 21, P.bg);
+  } else if (fb.kind === 'extra' || fb.kind === 'miss') {
+    ctx.strokeStyle = P.fg; ctx.lineWidth = 3; ctx.setLineDash(fb.kind === 'miss' ? [8, 6] : []);
+    ctx.strokeRect(x - 190, y - 50, 380, 100); ctx.setLineDash([]);
+    brush(fb.main, x, y - 12, 50, P.fg, pop);
+    label(fb.sub, x, y + 30, 20, P.fg);
+  } else {
+    brush(fb.main, x, y - 14, fb.kind === 'perfect' ? 62 : 54, P.fg, pop);
+    label(fb.sub, x, y + 32, 24, P.fg);
+    if (fb.kind === 'off') {
+      const early = fb.main === 'Early';
+      ctx.fillStyle = P.fg; ctx.beginPath();
+      const ax = early ? x - 150 : x + 150, d = early ? -1 : 1;
+      ctx.moveTo(ax + d * 22, y - 14); ctx.lineTo(ax - d * 6, y - 32); ctx.lineTo(ax - d * 6, y + 4); ctx.fill();
+    }
+  }
+}
+function drawRuler() {
+  const cx = 640, y = 636, half = 300, px = half / WIN_H;
+  ctx.strokeStyle = P.bg; ctx.fillStyle = P.bg; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx - half, y); ctx.lineTo(cx + half, y); ctx.stroke();
+  // Perfect 区：斜线
+  ctx.save(); ctx.beginPath(); ctx.rect(cx - WIN_P * px, y - 12, WIN_P * px * 2, 24); ctx.clip();
+  ctx.lineWidth = 2;
+  for (let xx = cx - WIN_P * px - 30; xx < cx + WIN_P * px + 30; xx += 9) { ctx.beginPath(); ctx.moveTo(xx, y + 12); ctx.lineTo(xx + 18, y - 12); ctx.stroke(); }
+  ctx.restore();
+  ctx.lineWidth = 3;
+  for (const v of [-WIN_H, -WIN_P, 0, WIN_P, WIN_H]) { const h = v === 0 ? 20 : 12; ctx.beginPath(); ctx.moveTo(cx + v * px, y - h); ctx.lineTo(cx + v * px, y + h); ctx.stroke(); }
+  label(tr('早 Early',`Early`), cx - half - 14, y, 18, P.bg, 'right', 700);
+  label(tr('晚 Late',`Late`), cx + half + 14, y, 18, P.bg, 'left', 700);
+  label('−160', cx - half, y + 30, 13, P.bg); label('−65', cx - WIN_P * px, y + 30, 13, P.bg); label('0', cx, y + 30, 13, P.bg);
+  label('+65', cx + WIN_P * px, y + 30, 13, P.bg); label('+160 ms', cx + half, y + 30, 13, P.bg);
+  const n = run.recent.length;
+  run.recent.forEach((ms, i) => {
+    const xx = cx + clamp(ms, -WIN_H, WIN_H) * px, age = n - 1 - i, h = 30 - age * 3;
+    ctx.fillStyle = P.bg; ctx.fillRect(xx - (age ? 2 : 3), y - h, age ? 4 : 6, h);
+    if (!age) { ctx.beginPath(); ctx.moveTo(xx, y - h - 2); ctx.lineTo(xx - 8, y - h - 14); ctx.lineTo(xx + 8, y - h - 14); ctx.fill(); }
+  });
+  label(tr('最近 8 次偏差',`Last 8 hits`), cx, y - 56, 14, P.bg, 'center', 600);
+}
+
+// =========================================================
+//  结算
+// =========================================================
+function stageScore(t, partial) {
+  const denom = (partial ? t.hits + t.miss : t.targets) + t.extra + t.bomb;
+  return denom ? Math.round(t.hits / denom * 100) : 0;
+}
+const mae = t => t.hits ? Math.round(t.sumAbs / t.hits) : null;
+const meanErr = t => t.hits ? Math.round(t.sumErr / t.hits) : null;
+function stageStatus(k, success) {
+  if (run.st[k].skipped) return 'skip';
+  if (success) return 'done';
+  const f = run.failInfo.stage;
+  return k < f ? 'done' : k === f ? 'partial' : 'none';
+}
+function advice(t) {
+  const out = [], n = t.hits, m = meanErr(t);
+  if (t.extra + t.bomb >= 3) out.push([tr('多打偏多',`Extra swings`), tr(`本阶段多打 ${t.extra} 次、误炸 ${t.bomb} 次。只在第二、四拍（军鼓）出刀，一、三拍收刀不动。`,`${t.extra} extra swings and ${t.bomb} bomb hits. Slice only on the snare on beats 2 and 4.`)]);
+  if (n / t.targets < 0.6) out.push([tr('命中率偏低',`Missed beats`), tr(`只命中 ${n}/${t.targets}。建议先回到第一阶段练基础节拍：每一拍都跟着底鼓和军鼓斩。`,`You hit ${n}/${t.targets}. Practice slicing on every kick and snare in Stage 1.`)]);
+  if (n >= 4 && m < -30) out.push([tr('整体偏快',`Too early`), tr(`平均早了 ${-m}ms。等鼓点真正落下再出刀，不要抢拍。`,`You were ${-m} ms early on average. Wait for the drum.`)]);
+  if (n >= 4 && m > 30) out.push([tr('整体偏慢',`Too late`), tr(`平均晚了 ${m}ms。提前预测下一拍，在鼓点到来前就把刀举好。`,`You were ${m} ms late on average. Prepare just before the next beat.`)]);
+  if (!out.length) out.push([tr('节奏稳定',`Steady rhythm`), tr('第三阶段几乎全靠耳朵也斩得很稳。可以换一首自己的音乐，或者调高 BPM 继续修行。',`You kept time by ear. Try a faster tempo or your own track.`)]);
+  return out;
+}
+function fmtSigned(v) { return v == null ? '—' : v === 0 ? '0ms' : tr(`${Math.abs(v)}ms ${v < 0 ? '偏早' : '偏晚'}`,`${Math.abs(v)}ms ${v<0?'early':'late'}`); }
+function buildEnd(success) {
+  $('eKick').textContent = success ? tr('Result · 修行完成',`Results`) : tr('Failed · 败北',`Game Over`);
+  $('eTitle').textContent = success ? tr('三段修行完成',`All three stages cleared`) : tr('败北 · 生命归零',`Out of hearts`);
+  if (success) $('eSub').textContent = tr(`${music.name} · ${+cfg.bpm.toFixed(2)} BPM · 剩余生命 ${run.lives}`,`${music.name} · ${+cfg.bpm.toFixed(2)} BPM · Hearts left ${run.lives}`);
+  else {
+    const f = run.failInfo;
+    $('eSub').textContent = tr(`在第${'一二三'[f.stage]}阶段（${STAGES[f.stage].short.slice(4)}）第 ${f.bar} 小节第 ${f.beat} 拍误斩了第 ${LIVES} 颗炸弹，生命归零。重新开始会从第一阶段起步，生命恢复为 3。`,`You hit your last bomb in Stage ${f.stage+1}, bar ${f.bar}, beat ${f.beat}. Restart from Stage 1 with 3 hearts.`);
+  }
+  const st = [0, 1, 2].map(k => stageStatus(k, success));
+  const cell = (k, fn) => st[k] === 'none' ? tr('未到达',`Not reached`) : st[k] === 'skip' ? tr('跳过',`Skipped`) : fn(run.st[k], st[k] === 'partial');
+  const rows = [
+    [tr('有效目标',`Targets`), (t, p) => p ? tr(`${t.hits + t.miss}（中断）`,`${t.hits+t.miss} (partial)`) : t.targets],
+    [tr('成功命中',`Hits`), t => t.hits],
+    ['Perfect', t => t.perfect],
+    ['Early / Late', t => `${t.early} / ${t.late}`],
+    [tr('漏拍 Miss',`Misses`), t => t.miss],
+    [tr('多打 Extra',`Extra swings`), t => t.extra],
+    [tr('误斩炸弹',`Bomb hits`), t => t.bomb],
+    [tr('平均绝对偏差',`Mean absolute error`), t => mae(t) == null ? '—' : mae(t) + 'ms'],
+    [tr('平均偏向',`Average timing`), t => fmtSigned(meanErr(t))],
+  ];
+  let html = tr('<tr><th>指标</th>',`<tr><th>Metric</th>`) + STAGES.map(s => `<th>${s.short}</th>`).join('') + '</tr>';
+  for (const [name, fn] of rows) html += `<tr><td>${name}</td>${[0, 1, 2].map(k => `<td>${cell(k, fn)}</td>`).join('')}</tr>`;
+  html += `<tr class="score"><td>${tr('阶段得分','Score')}</td>${[0, 1, 2].map(k => `<td>${cell(k, (t, p) => stageScore(t, p) + (p ? '*' : ''))}</td>`).join('')}</tr>`;
+  $('eTable').innerHTML = html;
+  let adv = '';
+  if (success) adv = tr('<p><b>练习建议</b>（依据第三阶段）</p>',`<p><b>Practice tips</b> (Stage 3)</p>`) + advice(run.st[2]).map(([h, t]) => `<div class="adv"><b>${h}</b>${t}</div>`).join('');
+  else adv = tr(`<p class="hint">* 中断的阶段按已经过的目标计分。得分 = 命中 ÷ (目标数 + 多打 + 误炸) × 100。</p>`,`<p class="hint">* Partial scores count only targets seen. Score = hits ÷ (targets + extra swings + bomb hits) × 100.</p>`);
+  if (success) adv += tr('<p class="hint">得分 = 命中 ÷ (目标数 + 多打 + 误炸) × 100，四舍五入。</p>',`<p class="hint">Score = hits ÷ (targets + extra swings + bomb hits) × 100, rounded.</p>`);
+  $('eAdv').innerHTML = adv;
+  $('csvText').style.display = 'none'; $('csvMsg').textContent = '';
+  setTimeout(() => { $('bRestartE').focus({ preventScroll: true }); $('ovEnd').querySelector('.panel').scrollTop = 0; }, 0);
+}
+function csvText() {
+  const esc = v => { const s = String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const head = ['session', 'music', 'bpm', 'stage', 'bar', 'beat', 'global_beat', 'object', 'target_ms', 'input_ms', 'error_ms', 'judgment', 'lives_after'];
+  const rows = run.log.slice().sort((a, b) => a.time - b.time).map(r => [run.session, music.name, cfg.bpm, r.stage, r.bar, r.beat, r.gi, r.obj, r.target, r.input, r.err, r.judg, r.lives]);
+  return [head, ...rows].map(r => r.map(esc).join(',')).join('\r\n');
+}
+function csvFilename() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `kagegiri-rhythm-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.csv`;
+}
+// 在 Claude 预览里走 downloads 能力；普通浏览器里走 <a download>
+let dlNs;
+async function getDownloads() {
+  if (dlNs !== undefined) return dlNs;
+  try { dlNs = (window.claude && typeof window.claude.use === 'function') ? await window.claude.use('downloads') : null; } catch (e) { dlNs = null; }
+  return dlNs;
+}
+if (window.claude && typeof window.claude.use === 'function') getDownloads();
+async function exportCSV() {
+  const data = '\ufeff' + csvText(), name = csvFilename();
+  const dl = dlNs !== undefined ? dlNs : (window.claude ? await getDownloads() : null);
+  if (dl) {
+    try { await dl.save({ filename: name, data }); return tr('已保存 CSV 文件。',`CSV saved.`); }
+    catch (e) { return e && e.code === 'declined' ? tr('已取消保存。',`Save canceled.`) : tr('这里无法保存文件：可以点「复制 CSV」，或全选下面的文本。',`Unable to save. Use Copy CSV or select the text below.`); }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return tr('已开始下载 CSV 文件。如果没有出现下载，可以点「复制 CSV」，或全选下面的文本。',`Download started. If it fails, use Copy CSV or select the text below.`);
+}
+
+// =========================================================
+//  音乐设置页
+// =========================================================
+const prev = { on: false, lastN: -99 };
+function stopPreview() {
+  if (!prev.on) return;
+  prev.on = false; stopMusic(0);
+  $('bPrev').textContent = tr('▶ 试听（叠加节拍器）',`▶ Preview with click`);
+  for (const sp of $('prevBeats').children) sp.classList.remove('on');
+}
+function startPreview() {
+  ensureAC(); stopMusic(0);
+  const b = beatLen();
+  const s0 = music.kind === 'file' ? Math.max(0, musicOrigin() - 2 * b) : -0.2;
+  startClock(s0);
+  sched.on = true; sched.mode = 'preview'; sched.last = Infinity;
+  sched.next = Math.ceil((s0 - musicOrigin()) / b - 1e-6);
+  prev.on = true;
+  $('bPrev').textContent = tr('■ 停止试听',`■ Stop preview`);
+}
+function prevIndicator(now) {
+  const s = songAt(now), b = beatLen();
+  const n = Math.floor((s - musicOrigin()) / b + 1e-6), since = s - musicBeat(n);
+  const pos = ((n % 4) + 4) % 4;
+  [...$('prevBeats').children].forEach((sp, i) => sp.classList.toggle('on', i === pos && since >= 0 && since < 0.15));
+  if (music.kind === 'file' && music.buf && s > music.buf.duration + 0.5) stopPreview();
+}
+function refreshMusicUI() {
+  $('mName').textContent = music.name;
+  $('mBpm').value = +cfg.bpm.toFixed(2);
+  const off = music.kind === 'file' ? cfg.offFile : cfg.offBuiltin;
+  $('mOff').value = off; $('mOffR').value = clamp(off, -300, 300);
+  $('mOffR').min = music.kind === 'file' ? -300 : -300;
+  $('mOffLbl').textContent = music.kind === 'file' ? tr('首拍偏移',`First beat`) : tr('校准偏移',`Calibration`);
+  $('mOffHint').textContent = music.kind === 'file'
+    ? tr('首拍偏移 = 音频里第一阶段第一拍的位置（毫秒）。试听时节拍器会在这个位置开始响；节拍器和歌曲鼓点对齐了，偏移就设好了。数值大于滑块范围时直接在框里输入。',`Set the time of the first beat in milliseconds. Preview and align the click with the drums. Type larger values directly.`)
+    : tr('内置曲的拍子位置是精确的，这里的偏移只用来补偿设备延迟：如果总被判偏晚，把它调大一点（正值让判定往后挪）。一般保持 0 即可。',`Leave at 0 unless you notice device latency. If your hits are consistently late, increase the offset.`);
+  $('bBuiltin').disabled = music.kind === 'builtin';
+}
+function setOffset(v) {
+  v = Math.round(clamp(+v || 0, -2000, 600000));
+  if (music.kind === 'file') cfg.offFile = v; else cfg.offBuiltin = clamp(v, -300, 300);
+  persist(); refreshMusicUI();
+}
+function setBpm(v) {
+  v = +v; if (!(v >= 40 && v <= 240)) { refreshMusicUI(); return; }
+  cfg.bpm = Math.round(v * 100) / 100; persist(); refreshMusicUI();
+  if (prev.on) { stopPreview(); startPreview(); }
+}
+const tap = { times: [], bpm: null };
+function tapHit() {
+  ensureAC(); sfx.tap();
+  const t = performance.now();
+  if (tap.times.length && t - tap.times[tap.times.length - 1] > 2000) tap.times = [];
+  tap.times.push(t); if (tap.times.length > 12) tap.times.shift();
+  if (tap.times.length >= 4) {
+    const iv = []; for (let i = 1; i < tap.times.length; i++) iv.push(tap.times[i] - tap.times[i - 1]);
+    iv.sort((a, b) => a - b);
+    const med = iv.length % 2 ? iv[iv.length >> 1] : (iv[iv.length / 2 - 1] + iv[iv.length / 2]) / 2;
+    tap.bpm = Math.round(60000 / med * 10) / 10;
+    $('tapOut').textContent = tr(`测得 ${tap.bpm} BPM（${tap.times.length} 下）`,`${tap.bpm} BPM (${tap.times.length} taps)`);
+    $('tapUse').disabled = !(tap.bpm >= 40 && tap.bpm <= 240);
+  } else { $('tapOut').textContent = tr(`再点 ${4 - tap.times.length} 下…`,`Taps left · ${4-tap.times.length}`); }
+}
+async function loadFile(f) {
+  if (!f) return;
+  ensureAC();
+  $('mName').textContent = tr('解码中…',`Decoding…`);
+  try {
+    const buf = await AC.decodeAudioData(await f.arrayBuffer());
+    stopPreview();
+    music.kind = 'file'; music.buf = buf; music.name = f.name.replace(/\.[^.]+$/, '');
+    refreshMusicUI();
+  } catch (e) { refreshMusicUI(); $('mName').textContent = tr('解码失败：请换 mp3 / ogg / wav 格式',`Unable to decode. Try MP3, OGG or WAV.`); }
+}
+function useBuiltin() { stopPreview(); music.kind = 'builtin'; music.buf = null; music.name = tr('内置练习曲',`Practice Loop`); refreshMusicUI(); }
+function openMusic() { refreshMusicUI(); showOv('ovMusic'); go('music'); }
+function refreshTitle() { $('tMus').textContent = music.name; $('tBpm').textContent = +cfg.bpm.toFixed(2); }
+
+// =========================================================
+//  界面与输入
+// =========================================================
+function showOv(id) { for (const o of document.querySelectorAll('.ov')) o.classList.toggle('on', o.id === id); }
+function drawLegend() {
+  const c = $('legend'), d = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = 600 * d; c.height = 120 * d;
+  const real = ctx; ctx = c.getContext('2d');
+  try {
+    setPal(false); ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.fillStyle = P.bg; ctx.fillRect(0, 0, 600, 120);
+    drawLemon(100, 42, -0.2, 'Y', 24); drawLemon(300, 42, -0.2, 'R', 24); drawBomb(500, 46, 24);
+    label(tr('黄柠檬 · 空心',`Yellow · Outline`), 100, 86, 16, P.fg); label(tr('第一阶段要斩',`Slice in Stage 1`), 100, 107, 14, P.fg, 'center', 600);
+    label(tr('红柠檬 · 实心斜纹',`Red · Striped`), 300, 86, 16, P.fg); label(tr('三个阶段都要斩',`Slice in all stages`), 300, 107, 14, P.fg, 'center', 600);
+    label(tr('炸弹 · 带 ✕',`Bomb · ✕`), 500, 86, 16, P.fg); label(tr('别碰，碰到扣一颗心',`Skip or lose a heart`), 500, 107, 14, P.fg, 'center', 600);
+  } finally { ctx = real; }
+}
+cv.addEventListener('pointerdown', e => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  e.preventDefault();
+  press(e.timeStamp || performance.now());
+});
+addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.key === ' ') {
+    if (state === 'play') { e.preventDefault(); if (!e.repeat) press(e.timeStamp || performance.now()); }
+    return;
+  }
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+    if (state === 'play') { e.preventDefault(); pauseGame(); }
+    else if (state === 'pause') { e.preventDefault(); resumeGame(); }
+  }
+});
+addEventListener('keyup', e => { if ((e.code === 'Space' || e.key === ' ') && state === 'play') e.preventDefault(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') pauseGame(); });
+$('bPause').addEventListener('pointerdown', e => e.stopPropagation());
+$('bPause').addEventListener('click', () => pauseGame());
+$('bStart').onclick = () => startRun(0);
+$('bMusic').onclick = openMusic;
+$('bResume').onclick = resumeGame;
+$('bRestartP').onclick = () => { if (AC) AC.resume(); startRun(0); };
+$('bHomeP').onclick = toHome;
+$('bRestartE').onclick = () => startRun(0);
+$('bHomeE').onclick = toHome;
+function showCsvBox(msg) { const t = $('csvText'); t.value = csvText(); t.style.display = 'block'; $('csvMsg').textContent = msg; t.focus(); t.select(); }
+$('bCsv').onclick = async () => {
+  let msg;
+  try { msg = await exportCSV(); } catch (e) { msg = tr('下载失败：可以点「复制 CSV」，或全选下面的文本。',`Download failed. Use Copy CSV or select the text below.`); }
+  showCsvBox(msg);
+};
+$('bCsvText').onclick = async () => {
+  try { await navigator.clipboard.writeText(csvText()); showCsvBox(tr(`已复制 ${run.log.length} 行判定数据到剪贴板。`,`Copied ${run.log.length} rows.`)); }
+  catch (e) { showCsvBox(tr('浏览器不允许自动复制：下面的文本已全选，按 Ctrl+C（Mac 上 ⌘C）复制即可。',`Press Ctrl+C (⌘C on Mac) to copy the selected text.`)); }
+};
+$('bLoad').onclick = () => $('file').click();
+$('file').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+$('bBuiltin').onclick = useBuiltin;
+$('mBpm').onchange = e => setBpm(e.target.value);
+for (const b of document.querySelectorAll('[data-bpm]')) b.onclick = () => setBpm(+b.dataset.bpm);
+$('mOff').onchange = e => setOffset(e.target.value);
+$('mOffR').oninput = e => setOffset(e.target.value);
+for (const b of document.querySelectorAll('[data-off]')) b.onclick = () => setOffset((music.kind === 'file' ? cfg.offFile : cfg.offBuiltin) + +b.dataset.off);
+$('tapPad').addEventListener('pointerdown', e => { e.preventDefault(); tapHit(); });
+$('tapUse').onclick = () => { if (tap.bpm) setBpm(tap.bpm); };
+$('bPrev').onclick = () => { if (prev.on) stopPreview(); else startPreview(); };
+$('bMusicBack').onclick = () => { stopPreview(); toHome(); };
+
+// 调试/自检用
+window.__kg = { run, get state() { return state; }, get objs() { return objs; }, cfg, csvText, startRun, songNow: () => run.s };
+
+resize();
+$('zh').onclick=()=>language(false); $('en').onclick=()=>language(true);
+language(cfg.lang==='en');
+refreshTitle();
+showOv('ovTitle');
+if (Q.has('auto')) setTimeout(() => startRun(JUMP), 300);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
